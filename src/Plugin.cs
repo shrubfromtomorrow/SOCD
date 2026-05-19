@@ -14,7 +14,7 @@ using Mono.Cecil.Cil;
 
 namespace TestMod;
 
-[BepInPlugin("shrub.socd", "SOCD", "0.1.0")]
+[BepInPlugin("shrub.socd", "SOCD", "0.1.1")]
 sealed class Plugin : BaseUnityPlugin
 {
     public new static ManualLogSource Logger;
@@ -79,39 +79,48 @@ sealed class Plugin : BaseUnityPlugin
         {
             c.Index++;
             c.Emit(OpCodes.Ldarg_0);
-
-            c.EmitDelegate((Player p) =>
-            {
-                if (!MenuToggle || !Toggled) return;
-                var controls = p.room?.game?.rainWorld?.options?.controls[0];
-                if (controls == null) return;
-
-                bool leftHeld = Input.GetKey(controls.KeyboardLeft);
-                bool rightHeld = Input.GetKey(controls.KeyboardRight);
-                bool upHeld = Input.GetKey(controls.KeyboardUp);
-                bool downHeld = Input.GetKey(controls.KeyboardDown);
-
-                int frame = Time.frameCount;
-
-                // Gotta do this manually because getkeydown might actually be the most useless thing ever written
-                if (leftHeld && !prevLeftHeld) lastLeftFrame = frame;
-                if (rightHeld && !prevRightHeld) lastRightFrame = frame;
-                if (upHeld && !prevUpHeld) lastUpFrame = frame;
-                if (downHeld && !prevDownHeld) lastDownFrame = frame;
-
-                prevLeftHeld = leftHeld;
-                prevRightHeld = rightHeld;
-                prevUpHeld = upHeld;
-                prevDownHeld = downHeld;
-
-                // readabilityminning but performancemaxxing. Basically if opposite held, use the newer input
-                p.input[0].x = (leftHeld == rightHeld) ? (leftHeld ? (lastLeftFrame > lastRightFrame ? -1 : 1) : 0) : (leftHeld ? -1 : 1);
-                p.input[0].y = (upHeld == downHeld) ? (upHeld ? (lastUpFrame > lastDownFrame ? 1 : -1) : 0) : (upHeld ? 1 : -1);
-            });
+            c.EmitDelegate(AlterInputs);
         }
         else
         {
             Plugin.Logger.LogError("Player_checkInput failed to match: " + il);
         }
+    }
+
+    public static void AlterInputs(Player p)
+    {
+        if (!MenuToggle || !Toggled) return;
+        var controls = p.room?.game?.rainWorld?.options?.controls[0];
+        if (controls == null || controls.recentController.type != Rewired.ControllerType.Keyboard) return;
+
+        bool leftHeld = Input.GetKey(controls.KeyboardLeft);
+        bool rightHeld = Input.GetKey(controls.KeyboardRight);
+        bool upHeld = Input.GetKey(controls.KeyboardUp);
+        bool downHeld = Input.GetKey(controls.KeyboardDown);
+
+        int frame = Time.frameCount;
+
+        // Gotta do this manually because getkeydown might actually be the most useless thing ever written
+        if (leftHeld && !prevLeftHeld) lastLeftFrame = frame;
+        if (rightHeld && !prevRightHeld) lastRightFrame = frame;
+        if (upHeld && !prevUpHeld) lastUpFrame = frame;
+        if (downHeld && !prevDownHeld) lastDownFrame = frame;
+
+        prevLeftHeld = leftHeld;
+        prevRightHeld = rightHeld;
+        prevUpHeld = upHeld;
+        prevDownHeld = downHeld;
+
+        int currX = p.input[0].x;
+        int currY = p.input[0].y;
+        int currDownDiag = p.input[0].downDiagonal;
+        float anCurrX = p.input[0].analogueDir.x;
+        float anCurrY = p.input[0].analogueDir.y;
+        // readabilityminning but performancemaxxing. Basically if opposite held, use the newer input
+        p.input[0].x = (leftHeld == rightHeld) ? (leftHeld ? (lastLeftFrame > lastRightFrame ? -1 : 1) : currX) : currX;
+        p.input[0].y = (upHeld == downHeld) ? (upHeld ? (lastUpFrame > lastDownFrame ? 1 : -1) : currY) : currY;
+        p.input[0].downDiagonal = (leftHeld == rightHeld) ? (leftHeld ? (lastLeftFrame > lastRightFrame ? -1 : 1) : currDownDiag) : currDownDiag;
+        p.input[0].analogueDir.x = (leftHeld == rightHeld) ? (leftHeld ? (lastLeftFrame > lastRightFrame ? -1 : 1) : anCurrX) : anCurrX;
+        p.input[0].analogueDir.y = (upHeld == downHeld) ? (upHeld ? (lastUpFrame > lastDownFrame ? 1 : -1) : anCurrY) : anCurrY;
     }
 }
