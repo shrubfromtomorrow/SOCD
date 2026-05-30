@@ -1,8 +1,8 @@
 {
   "id": "shrub.socd",
   "name": "SOCD",
-  "version": "0.1.1",
-  "authors": "shrubfromtomorrow",
+  "version": "0.1.2",
+  "authors": "shrubfromtomorrow, randi_moth",
   "description": "Toggleable, in-game only, last-wins SOCD for movement. Keyboard only.",
   "tags": [
     "Tools"

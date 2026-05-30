@@ -14,7 +14,7 @@ using Mono.Cecil.Cil;
 
 namespace TestMod;
 
-[BepInPlugin("shrub.socd", "SOCD", "0.1.1")]
+[BepInPlugin("shrub.socd", "SOCD", "0.1.2")]
 sealed class Plugin : BaseUnityPlugin
 {
     public new static ManualLogSource Logger;
